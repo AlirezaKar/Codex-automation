@@ -119,7 +119,7 @@ For personal remote access, prefer keeping the worker on Windows and exposing it
    Use the HTTPS MagicDNS URL reported by Tailscale from your iPhone or other tailnet device. Do **not** enable Tailscale Funnel or bind the FastAPI service to `0.0.0.0`.
 4. Test dashboard reads and a harmless state-changing action from a remote device. The allowed-origin setting is exact and HTTPS-only for remote hosts; it keeps browser CSRF protection in place through Tailscale Serve.
 
-The PC still needs to be powered on, awake, connected to the internet, and running the worker. Tailscale provides private connectivity; it does not run the Codex CLI or worker for you.
+The PC still needs to be powered on, awake, connected to the internet, and running the worker. Tailscale provides private connectivity; it does not run the Codex CLI or worker for you. See [the full remote access and notifications guide](docs/REMOTE_ACCESS_AND_NOTIFICATIONS.md) for DNS, Windows environment-variable, Telegram, and ntfy instructions.
 
 ## Remote UI on Vercel
 
@@ -139,7 +139,7 @@ Recommended deployment topology:
 4. Keep the Vercel deployment private where your Vercel plan supports deployment protection. The remote UI also requires its own password. Never put credentials in source files or `remote-ui/public`; rotate them if exposed.
 5. Deploy and verify phone-sized access, login/logout, API reads, task creation, and CSRF-protected writes. The remote page polls state; local detailed execution SSE remains available on the worker UI/API.
 
-The Vercel remote UI has been deployed, but it cannot authenticate or connect to the worker until the Cloudflare Tunnel/Access service token and required Vercel environment variables are configured. The app remains usable locally while that is configured.
+The existing Vercel project has a production UI deployment, but it is not configured to authenticate or connect to the worker. The Tailscale setup above is an alternative; it does not require changing the Vercel project. The app remains usable locally while remote access is configured.
 
 ## iPhone notifications (Telegram + ntfy)
 
@@ -148,7 +148,7 @@ The worker can deliver important alerts to both providers. Install the Telegram 
 - `CWM_TELEGRAM_BOT_TOKEN` and `CWM_TELEGRAM_CHAT_ID`
 - `CWM_NTFY_URL` (an HTTPS topic publish URL) and optionally `CWM_NTFY_TOKEN` for an authenticated ntfy server/topic
 
-Restart the worker after setting them. Provider secrets stay on the Windows worker; they are never returned through settings or stored in SQLite/Vercel. The worker sends alerts on confirmed allowance reset, expired authentication, and execution start/completion/failure/interruption. In-app notifications remain available from the dashboard. Phone delivery requires the Windows PC and network connection to be active.
+For the full setup walkthrough (creating the bot/chat, ntfy topic, storing Windows user variables, and testing delivery), see [the remote access and notifications guide](docs/REMOTE_ACCESS_AND_NOTIFICATIONS.md). Restart the worker after setting them. Provider secrets stay on the Windows worker; they are never returned through settings or stored in SQLite/Vercel. The worker sends alerts on confirmed allowance reset, expired authentication, and execution start/completion/failure/interruption. In-app notifications remain available from the dashboard. Phone delivery requires the Windows PC and network connection to be active.
 
 ## Development and tests
 
@@ -164,5 +164,5 @@ Tests mock usage and execution; they do not require live Codex inference. Run a 
 - App Server account/rate-limit protocol compatibility is based on the installed Codex protocol expectations and requires live verification. If auth mode, account identity, reset boundary, or usage shape is ambiguous, automatic execution remains blocked.
 - Manual session resume is intentionally unsupported until the installed CLI/App Server resume contract is verified; explicit retry starts a new Codex session.
 - Workflow definitions are managed through the dashboard/API; YAML workflow import, per-step progress recovery, custom model capability discovery, advanced file allowlists, and Alembic migrations are not included yet.
-- The Vercel UI is deployment-ready scaffolding but requires the Cloudflare Access tunnel and environment variables above; it has not been deployed or tested against a live Vercel project.
+- A Vercel production deployment exists, but the remote UI is not connected to the worker; the Cloudflare Access route and Vercel environment variables are not configured, and end-to-end access is unverified.
 - Login/authentication remains owned by Codex. The application never reads, stores, or returns auth tokens.
