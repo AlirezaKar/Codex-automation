@@ -27,6 +27,9 @@ git:
   branch_prefix: codex/
 security:
   local_access_only: true
+  # Exact browser origins allowed to make state-changing requests through a trusted reverse proxy.
+  # For Tailscale Serve, add only this machine's HTTPS MagicDNS origin (no trailing slash).
+  allowed_origins: []
   redact_credentials: true
 notifications:
   in_app: true

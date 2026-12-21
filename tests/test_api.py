@@ -42,6 +42,29 @@ def test_mutation_requires_csrf(db,tmp_path):
         response=client.post('/api/v1/scheduler/pause')
         assert response.status_code==403
 
+def test_tailscale_origin_allows_csrf_protected_mutations(db,tmp_path):
+    origin='https://cwm.example-tailnet.ts.net'
+    config=tmp_path/'config.yaml'
+    config.write_text('security:\n  allowed_origins:\n    - '+origin+'\nscheduler:\n  enabled: false\n')
+    with TestClient(create_app(Services(str(config),db)),base_url=origin) as client:
+        csrf=client.get('/api/v1/csrf').json()['token']
+        allowed=client.post('/api/v1/scheduler/pause',headers={'Origin':origin,'X-CSRF-Token':csrf})
+        assert allowed.status_code==200,allowed.text
+        denied=client.post('/api/v1/scheduler/start',headers={'Origin':'https://attacker.example','X-CSRF-Token':csrf})
+        assert denied.status_code==403
+        # A reverse proxy may send the request to the loopback backend Host.
+        proxied=client.post('/api/v1/scheduler/start',headers={'Host':'127.0.0.1:8765','Origin':origin,'X-CSRF-Token':csrf})
+        assert proxied.status_code==200,proxied.text
+        mismatched_host=client.post('/api/v1/scheduler/pause',headers={'Host':'cwm.example-tailnet.ts.net:8443','Origin':origin,'X-CSRF-Token':csrf})
+        assert mismatched_host.status_code==403
+
+def test_remote_allowed_origins_require_https(db,tmp_path):
+    config=tmp_path/'config.yaml'
+    config.write_text('security:\n  allowed_origins:\n    - http://cwm.example-tailnet.ts.net\n')
+    try:create_app(Services(str(config),db))
+    except ValueError as exc:assert 'HTTPS' in str(exc)
+    else:raise AssertionError('Insecure remote origin should be rejected')
+
 def test_workflow_enqueue_persists_sequential_steps(db,tmp_path):
     config=tmp_path/'config.yaml';config.write_text('codex:\n  executable: codex-missing\nusage:\n  polling_interval_seconds: 3600\nscheduler:\n  enabled: false\n')
     with TestClient(create_app(Services(str(config),db))) as client:

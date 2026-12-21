@@ -27,6 +27,42 @@ from core.notifications import NotificationManager
 
 log=logging.getLogger(__name__)
 ROOT=Path(__file__).resolve().parents[1]
+_LOCAL_ORIGINS={"http://localhost","http://127.0.0.1","http://[::1]"}
+_LOCAL_HOSTS={"localhost","127.0.0.1","::1"}
+
+
+def _normalize_origin(value):
+    """Canonicalize a configured/browser origin; reject URL paths and credentials."""
+    from urllib.parse import urlsplit
+    if not isinstance(value,str) or not value.strip():return None
+    try:parsed=urlsplit(value.strip())
+    except ValueError:return None
+    if parsed.scheme.lower() not in {"http","https"} or not parsed.hostname:return None
+    if parsed.username is not None or parsed.password is not None or parsed.query or parsed.fragment or parsed.path not in {"","/"}:return None
+    try:port=parsed.port
+    except ValueError:return None
+    host=parsed.hostname.lower()
+    if ":" in host:host=f"[{host}]"
+    if port and not (parsed.scheme.lower()=="http" and port==80 or parsed.scheme.lower()=="https" and port==443):host+=f":{port}"
+    return f"{parsed.scheme.lower()}://{host}"
+
+
+def _origin_policy(configured_origins):
+    """Return exact trusted origins and hostnames; remote origins must use HTTPS."""
+    from urllib.parse import urlsplit
+    origins=set(_LOCAL_ORIGINS)
+    hosts=set(_LOCAL_HOSTS)
+    if configured_origins is None:configured_origins=[]
+    if not isinstance(configured_origins,list):raise ValueError("security.allowed_origins must be a list of exact origins")
+    for value in configured_origins:
+        normalized=_normalize_origin(value)
+        if not normalized:raise ValueError(f"Invalid security.allowed_origins entry: {value!r}")
+        parsed=urlsplit(normalized)
+        hostname=(parsed.hostname or "").lower()
+        if hostname not in _LOCAL_HOSTS and parsed.scheme!="https":
+            raise ValueError("Non-local security.allowed_origins entries must use HTTPS")
+        origins.add(normalized);hosts.add(hostname)
+    return origins,hosts
 
 class ProjectIn(BaseModel):
     id: str; name: str; path: str; base_branch: str="main"
@@ -114,6 +150,7 @@ class Services:
 
 def create_app(services=None):
     services=services or Services()
+    trusted_origins,trusted_hosts=_origin_policy(services.config.get("security.allowed_origins",[]))
     @asynccontextmanager
     async def lifespan(app):
         init_db(services.session_factory.kw.get("bind"))
@@ -143,12 +180,21 @@ def create_app(services=None):
         if request.method in {"POST","PUT","PATCH","DELETE"}:
             origin=request.headers.get("origin")
             if origin:
-                from urllib.parse import urlparse
-                parsed=urlparse(origin)
-                if parsed.hostname not in {"localhost","127.0.0.1","::1"}:
+                normalized=_normalize_origin(origin)
+                if normalized not in trusted_origins:
                     return Response("Cross-origin request rejected",status_code=403)
-                host=request.headers.get("host","").split(":")[0]
-                if host and parsed.hostname != host:return Response("Origin mismatch",status_code=403)
+                from urllib.parse import urlsplit
+                origin_host=(urlsplit(normalized).hostname or "").lower()
+                host_header=request.headers.get("host","")
+                request_host=(urlsplit("//"+host_header).hostname or "").lower()
+                # Tailscale Serve may pass through the tailnet Host or proxy to the
+                # loopback backend Host. Accept loopback proxy Hosts, otherwise require
+                # the complete HTTPS Host origin (including any non-default port) to match.
+                if request_host and request_host not in _LOCAL_HOSTS:
+                    if request_host not in trusted_hosts or _normalize_origin("https://"+host_header)!=normalized:
+                        return Response("Origin mismatch",status_code=403)
+                if origin_host not in trusted_hosts:
+                    return Response("Origin mismatch",status_code=403)
             cookie=request.cookies.get("cwm_csrf")
             token=request.headers.get("x-csrf-token")
             if not cookie or not token or not secrets.compare_digest(cookie,token):
