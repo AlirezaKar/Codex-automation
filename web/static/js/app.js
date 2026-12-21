@@ -1,0 +1,5 @@
+function csrfToken(){let m=document.cookie.match(/(?:^|; )cwm_csrf=([^;]+)/);return m?decodeURIComponent(m[1]):''}
+async function api(url,options={}){options.headers={...(options.headers||{}),'Content-Type':'application/json'};if(['POST','PUT','PATCH','DELETE'].includes((options.method||'GET').toUpperCase()))options.headers['X-CSRF-Token']=csrfToken();let r=await fetch(url,options),data;try{data=await r.json()}catch{data={detail:await r.text()}}if(!r.ok)throw new Error(data.detail||'Request failed');return data}
+function toast(message,type='success'){let el=document.querySelector('#toast');el.textContent=message;el.className='toast show '+type;clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>el.className='toast',3500)}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function formatDuration(m){if(m<60)return `${m} minute window`;let h=Math.round(m/60);return h<24?`${h} hour window`:`${Math.round(h/24)} day window`}

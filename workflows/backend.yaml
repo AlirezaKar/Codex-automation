@@ -1,0 +1,30 @@
+id: backend-development
+name: Backend Development
+project_id: backend
+description: Implement, test and review a backend change in order.
+trigger:
+  type: allowance_reset
+  remaining_percent: 100
+execution:
+  strategy: sequential
+  stop_on_failure: true
+  auto_resume: false
+  auto_retry: false
+git:
+  auto_commit: true
+  auto_push: false
+steps:
+  - id: implement
+    name: Implement feature
+    prompt: |
+      Inspect the repository and implement the requested feature. Add focused tests and keep changes in scope.
+  - id: testing
+    name: Test implementation
+    prompt: |
+      Run relevant tests, fix failures caused by this change, and report test results.
+  - id: review
+    name: Review implementation
+    prompt: |
+      Review your changes for correctness, security, and regressions. Fix confirmed issues and summarize the result.
+validation:
+  commands: []
