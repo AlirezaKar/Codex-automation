@@ -13,7 +13,7 @@ DEFAULTS = {
     "scheduler": {"enabled": True, "trigger_remaining_percent": 100, "minimum_secondary_remaining_percent": 1, "run_on_start_if_eligible": True},
     "execution": {"sandbox": "workspace-write", "approval_policy": "never", "timeout_minutes": 120},
     "git": {"auto_commit": True, "auto_push": False, "use_worktrees": True, "worktree_directory": "data/worktrees", "branch_prefix": "codex/"},
-    "security": {"local_access_only": True, "redact_credentials": True},
+    "security": {"local_access_only": True, "allowed_origins": [], "redact_credentials": True},
     "database": {"path": "data/state.db"},
 }
 

@@ -93,6 +93,34 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 The task starts at system startup with the current user, limited privileges, no parallel instance, and restart-on-failure. Confirm `codex login` and the user's Codex profile are accessible to non-interactive startup. Windows Task Scheduler's S4U/non-interactive mode can restrict network access depending on machine policy; test this before relying on unattended monitoring. Uninstall with `scripts\uninstall_scheduler.ps1`.
 
+## Private remote access with Tailscale
+
+For personal remote access, prefer keeping the worker on Windows and exposing it only through Tailscale Serve. The FastAPI server stays bound to `127.0.0.1:8765`; Tailscale Serve supplies HTTPS inside your tailnet. This avoids a public worker endpoint and does not require the Vercel UI or Cloudflare service-token settings. The existing Vercel project/deployment is left unchanged.
+
+1. Install Tailscale on the Windows PC and your remote devices, sign them into your tailnet, and enable MagicDNS. Restrict tailnet access to your own account/devices: this app has no separate user-login screen, so tailnet membership is the access boundary.
+2. Find the PC's full MagicDNS name in the Tailscale admin console or `tailscale status`. Add its exact HTTPS origin to `config.yaml` (no path or trailing slash), for example:
+
+   ```yaml
+   security:
+     local_access_only: true
+     allowed_origins:
+       - https://my-pc.my-tailnet.ts.net
+     redact_credentials: true
+   ```
+
+   Keep the service bound to loopback. Restart the worker after changing the config.
+3. In PowerShell (elevated if Windows requests it), start the Tailscale Serve proxy and verify it:
+
+   ```powershell
+   tailscale serve --bg http://127.0.0.1:8765
+   tailscale serve status
+   ```
+
+   Use the HTTPS MagicDNS URL reported by Tailscale from your iPhone or other tailnet device. Do **not** enable Tailscale Funnel or bind the FastAPI service to `0.0.0.0`.
+4. Test dashboard reads and a harmless state-changing action from a remote device. The allowed-origin setting is exact and HTTPS-only for remote hosts; it keeps browser CSRF protection in place through Tailscale Serve.
+
+The PC still needs to be powered on, awake, connected to the internet, and running the worker. Tailscale provides private connectivity; it does not run the Codex CLI or worker for you.
+
 ## Remote UI on Vercel
 
 `remote-ui/` is a separate, dependency-free static dashboard with Vercel serverless login/proxy functions. Vercel hosts only the UI and API gateway; the Windows PC remains the persistent worker for Codex, local repositories, SQLite, polling, and notifications. It is **not safe or complete to publish this UI until the secure worker tunnel and required secrets are configured**.
