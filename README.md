@@ -101,15 +101,17 @@ Recommended deployment topology:
 
 1. Keep the worker bound to `127.0.0.1:8765` on the Windows PC.
 2. Create a Cloudflare Tunnel hostname that forwards to `http://127.0.0.1:8765`, then protect that hostname with a Cloudflare Access **Service Auth** policy. Do not expose the FastAPI port directly to the internet.
-3. In Vercel, create a project from this repository with **Root Directory** set to `remote-ui` and framework **Other**. Add these Vercel environment variables before deploying:
-   - `CWM_BACKEND_URL`: the HTTPS Cloudflare Access hostname for the worker (origin root, no API path).
+3. In Vercel, set **Root Directory** to `remote-ui`, framework to **Vite**, build command to `mkdir -p dist && cp -R public/. dist/`, and output directory to `dist`. Add the Vercel-only environment variables before using the UI:
+   - `CWM_BACKEND_URL`: the HTTPS Cloudflare Tunnel origin for the worker (origin root, no API path).
    - `CWM_CF_ACCESS_CLIENT_ID` and `CWM_CF_ACCESS_CLIENT_SECRET`: a Cloudflare Access service token scoped to that application.
-   - `CWM_UI_PASSWORD`: a long, unique password for the remote dashboard.
+   - `CWM_UI_PASSWORD`: a long, unique password for the remote dashboard (at least 16 bytes).
    - `CWM_UI_SESSION_SECRET`: a separate random secret of at least 32 bytes for signed eight-hour sessions.
-4. Keep the Vercel deployment private where your Vercel plan supports deployment protection. The remote UI also requires its own password. Never put these values in source files or `remote-ui/public`; rotate them if exposed.
+
+   The root `.env.sample` lists these and the optional worker notification variables; Vercel values must be set in the Vercel project, not copied into the Windows worker environment.
+4. Keep the Vercel deployment private where your Vercel plan supports deployment protection. The remote UI also requires its own password. Never put credentials in source files or `remote-ui/public`; rotate them if exposed.
 5. Deploy and verify phone-sized access, login/logout, API reads, task creation, and CSRF-protected writes. The remote page polls state; local detailed execution SSE remains available on the worker UI/API.
 
-Vercel deployment has **not** been created from this checkout: the Cloudflare hostname/service token and Vercel project/environment setup must exist first. The app remains usable locally while that is configured.
+The Vercel remote UI has been deployed, but it cannot authenticate or connect to the worker until the Cloudflare Tunnel/Access service token and required Vercel environment variables are configured. The app remains usable locally while that is configured.
 
 ## iPhone notifications (Telegram + ntfy)
 
