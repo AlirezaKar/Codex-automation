@@ -1,0 +1,34 @@
+application:
+  name: Codex Workflow Manager
+  environment: production
+server:
+  host: 127.0.0.1
+  port: 8765
+codex:
+  executable: codex
+  request_timeout_seconds: 30
+usage:
+  polling_interval_seconds: 300
+  max_snapshot_age_seconds: 360
+scheduler:
+  enabled: true
+  trigger_remaining_percent: 100
+  minimum_secondary_remaining_percent: 1
+  run_on_start_if_eligible: true
+execution:
+  sandbox: workspace-write
+  approval_policy: never
+  timeout_minutes: 120
+git:
+  auto_commit: true
+  auto_push: false
+  use_worktrees: true
+  worktree_directory: data/worktrees
+  branch_prefix: codex/
+security:
+  local_access_only: true
+  redact_credentials: true
+notifications:
+  in_app: true
+database:
+  path: data/state.db

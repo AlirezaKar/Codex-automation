@@ -1,0 +1,1 @@
+Inspect the current changes and run the relevant test suite. Add focused tests for behavior that is not covered. Fix failures caused by the implementation, but do not weaken or remove existing tests. Report commands run and any remaining limitations.

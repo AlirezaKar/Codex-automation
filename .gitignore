@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/*.db*
+data/worktrees/
+logs/*.log
+logs/executions/*
+.env
+data/*.lock
+data/*.pid

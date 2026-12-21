@@ -1,0 +1,24 @@
+id: frontend-development
+name: Frontend Development
+project_id: frontend
+description: Implement a UI change, verify it, and review accessibility.
+execution:
+  strategy: sequential
+  stop_on_failure: true
+  auto_resume: false
+  auto_retry: false
+git:
+  auto_commit: true
+  auto_push: false
+steps:
+  - id: implement
+    name: Implement UI change
+    prompt: Inspect the application conventions and implement the requested UI change responsively.
+  - id: test
+    name: Verify UI
+    prompt: Run relevant checks and fix issues introduced by the implementation.
+  - id: review
+    name: Accessibility review
+    prompt: Review keyboard use, semantics, contrast, and responsive behavior; fix confirmed issues.
+validation:
+  commands: []

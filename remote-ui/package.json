@@ -1,0 +1,6 @@
+{
+  "name": "codex-workflow-remote-ui",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {"test": "node --test"}
+}
